@@ -50,6 +50,6 @@
         <PackageReference Include="Soenneker.Extensions.String" Version="11.0.848" />
         <PackageReference Include="Soenneker.Extensions.Task" Version="11.0.149" />
         <PackageReference Include="Soenneker.Hashing.Phc" Version="11.0.38" />
-        <PackageReference Include="Soenneker.Utils.Random.Security" Version="11.0.328" />
+        <PackageReference Include="Soenneker.Utils.Random.Security" Version="11.0.329" />
     </ItemGroup>
 </Project>
