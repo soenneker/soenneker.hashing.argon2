@@ -63,12 +63,7 @@ public static class Argon2HashingUtil
 
             hash = await a2.GetBytesAsync(hashBytes).NoSync();
 
-            var record = new PhcString(_identifier, _version,
-                [new PhcParameter("m", memoryKiB.ToString(CultureInfo.InvariantCulture)), new PhcParameter("t", time.ToString(CultureInfo.InvariantCulture)),
-                    new PhcParameter("p", parallelism.ToString(CultureInfo.InvariantCulture))],
-                Convert.ToBase64String(salt).TrimEnd('='), Convert.ToBase64String(hash).TrimEnd('='));
-
-            return PhcFormatter.Format(record);
+            return FormatRecord(salt, hash, memoryKiB, time, parallelism);
         }
         finally
         {
@@ -166,6 +161,29 @@ public static class Argon2HashingUtil
     private static bool ParametersAreSafe(int saltBytes, int hashBytes, int time, int memoryKiB, int parallelism) =>
         saltBytes is >= 8 and <= _maxSaltBytes && hashBytes is >= 16 and <= _maxHashBytes && time is >= 1 and <= _maxTime &&
         memoryKiB is >= 8 and <= _maxMemoryKiB && parallelism is >= 1 and <= _maxParallelism;
+
+    private static string FormatRecord(ReadOnlySpan<byte> salt, ReadOnlySpan<byte> hash, int memoryKiB, int time, int parallelism)
+    {
+        // Parameters are bounded above, including 64 salt bytes and 128 hash bytes.
+        Span<char> record = stackalloc char[320];
+        try
+        {
+            if (!record.TryWrite(CultureInfo.InvariantCulture, $"$argon2id$v=19$m={memoryKiB},t={time},p={parallelism}$", out int written) ||
+                !Convert.TryToBase64Chars(salt, record[written..], out int saltLength))
+                throw new InvalidOperationException("Unable to format the Argon2 record.");
+
+            written += record.Slice(written, saltLength).TrimEnd('=').Length;
+            record[written++] = '$';
+            if (!Convert.TryToBase64Chars(hash, record[written..], out int hashLength))
+                throw new InvalidOperationException("Unable to format the Argon2 hash.");
+
+            return new string(record[..(written + hashLength)].TrimEnd('='));
+        }
+        finally
+        {
+            record.Clear();
+        }
+    }
 
     private static string PadBase64(string value) => value.PadRight(value.Length + (4 - value.Length % 4) % 4, '=');
 }
