@@ -78,7 +78,7 @@ public class Argon2HashingUtilTests : HostedUnitTest
     public async ValueTask Hash_ShouldThrowExceptionForNullPassword(CancellationToken cancellationToken)
     {
         // Arrange
-        string password = null!;
+        string password = null;
 
         // Act
         Func<Task> act = async () => await Argon2HashingUtil.Hash(password);
@@ -92,7 +92,7 @@ public class Argon2HashingUtilTests : HostedUnitTest
     {
         // Arrange
         string hash = await Argon2HashingUtil.Hash("SecurePassword123");
-        string nullPassword = null!;
+        string nullPassword = null;
 
         // Act
         bool result = await Argon2HashingUtil.Verify(nullPassword, hash);
